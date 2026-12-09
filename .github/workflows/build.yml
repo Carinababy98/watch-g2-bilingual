@@ -5,9 +5,43 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Setup Android Properties & Download Models
+      - name: Fix Gradle & Download Models
         run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           printf "android.useAndroidX=true\nandroid.enableJetifier=true\norg.gradle.jvmargs=-Xmx2048m\n" > gradle.properties
+          cat << 'EOF' > app/build.gradle
+          plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
+          android {
+              namespace 'com.watch.g2translator'
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.watch.g2translator"
+                  minSdk 30
+                  targetSdk 33
+                  versionCode 2
+                  versionName "2.0"
+                  ndk { abiFilters 'armeabi-v7a' }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.debug
+                      minifyEnabled false
+                  }
+              }
+              compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+              kotlinOptions { jvmTarget = '17' }
+              androidResources { noCompress 'tflite', 'lite', 'bin', 'mdl', 'fst', 'ivector' }
+          }
+          dependencies {
+              implementation 'androidx.core:core-ktx:1.10.1'
+              implementation 'androidx.appcompat:appcompat:1.6.1'
+              implementation('com.alphacephei:vosk-android:0.3.47') {
+                  exclude group: 'net.java.dev.jna', module: 'jna'
+              }
+              implementation 'net.java.dev.jna:jna:5.13.0@aar'
+              implementation 'com.google.mlkit:translate:17.0.2'
+          }
+          EOF
           mkdir -p app/src/main/assets
           U="https://alphacephei.com""/vosk/models"
           curl -L "$U/vosk-model-small-en-us-0.15.zip" -o en.zip
@@ -18,7 +52,7 @@ jobs:
         with: { distribution: 'temurin', java-version: '17' }
       - uses: gradle/actions/setup-gradle@v3
         with: { gradle-version: '8.5' }
-      - run: gradle assembleRelease --stacktrace
+      - run: gradle assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: watch-g2-bilingual-offline
