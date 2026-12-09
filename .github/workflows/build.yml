@@ -5,8 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download Offline Voice Models
+      - name: Setup Android Properties & Download Models
         run: |
+          printf "android.useAndroidX=true\nandroid.enableJetifier=true\norg.gradle.jvmargs=-Xmx2048m\n" > gradle.properties
           mkdir -p app/src/main/assets
           U="https://alphacephei.com""/vosk/models"
           curl -L "$U/vosk-model-small-en-us-0.15.zip" -o en.zip
@@ -17,7 +18,7 @@ jobs:
         with: { distribution: 'temurin', java-version: '17' }
       - uses: gradle/actions/setup-gradle@v3
         with: { gradle-version: '8.5' }
-      - run: gradle assembleRelease
+      - run: gradle assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: watch-g2-bilingual-offline
