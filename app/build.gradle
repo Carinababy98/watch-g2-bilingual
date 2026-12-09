@@ -1,7 +1,7 @@
 plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
 android {
     namespace 'com.watch.g2translator'
-    compileSdk 34
+    compileSdk 35
     defaultConfig {
         applicationId "com.watch.g2translator"
         minSdk 30
