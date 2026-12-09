@@ -1,0 +1,24 @@
+name: Build Bilingual Watch APK
+on: [workflow_dispatch, push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Offline Voice Models
+        run: |
+          mkdir -p app/src/main/assets
+          U="https://alphacephei.com""/vosk/models"
+          curl -L "$U/vosk-model-small-en-us-0.15.zip" -o en.zip
+          unzip -q en.zip && mv vosk-model-small-en-us-0.15 app/src/main/assets/model-en-us && rm en.zip
+          curl -L "$U/vosk-model-small-cn-0.22.zip" -o cn.zip
+          unzip -q cn.zip && mv vosk-model-small-cn-0.22 app/src/main/assets/model-cn && rm cn.zip
+      - uses: actions/setup-java@v4
+        with: { distribution: 'temurin', java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v3
+        with: { gradle-version: '8.5' }
+      - run: gradle assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: watch-g2-bilingual-offline
+          path: app/build/outputs/apk/release/*.apk
